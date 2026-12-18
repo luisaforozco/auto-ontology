@@ -13,7 +13,9 @@ import time
 import weakref
 from typing import Iterator, Type, TypeVar
 
+import openai
 import requests as _requests
+from langchain_openai import ChatOpenAI
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
@@ -260,8 +262,6 @@ def _build_client(
     """
     is_openai_family = model.startswith(("openai/", "azure/", "aws/"))
     if os.environ.get("LLM_CLIENT", "").lower() == "openai" or is_openai_family:
-        from langchain_openai import ChatOpenAI
-
         extra: dict = {}
         # Claude and GPT-5 / o-series reject an explicit temperature (400).
         bare = model.lower().rsplit("/", 1)[-1]
@@ -288,6 +288,7 @@ def _build_client(
             max_tokens=max_tokens,
             timeout=LLM_INVOKE_TIMEOUT_S,
             max_retries=0,
+            http_client=openai.DefaultHttpxClient(verify=os.environ.get("MAAS_CA_BUNDLE") or False)
         )
 
     from langchain_nvidia_ai_endpoints import ChatNVIDIA
