@@ -23,6 +23,7 @@ from __future__ import annotations
 import itertools
 import logging
 import math
+import os
 import re
 import threading
 import time
@@ -51,7 +52,10 @@ InputType = Literal["passage", "query"]
 # honour ``input_type`` get slightly worse with the prefix added on top. Only
 # the inference-api nvfp4 deployment drops it: the hosted
 # ``nvidia/nemotron-3.5-embed-1b`` on build.nvidia.com honours ``input_type``.
-_TEXT_PREFIXED_MODELS = ("nemotron-3.5-embed-1b-nvfp4",)
+# The MaaS ``embeddinggemma`` deployment ignores ``input_type`` too (it accepts
+# and drops the extra field), and prefixing measurably widens the relevance
+# margin there, so it is matched by substring like the nvfp4 model.
+_TEXT_PREFIXED_MODELS = ("nemotron-3.5-embed-1b-nvfp4", "embeddinggemma")
 
 # Per-request retries inside the client, for 408/409/429/5xx and dropped
 # connections. They back off for seconds; the chunk-level retry below is the
@@ -159,6 +163,11 @@ def _base_url(endpoint: str) -> str:
 
 
 def _new_client(params: EmbedParams, http_client: httpx.Client | None = None) -> OpenAI:
+    if http_client is None:
+        # Same idiom as the MAAS patches in llm_invoke.py and rerank.py: verify
+        # against the internal CA bundle when configured, skip verification
+        # otherwise (plain-http self-hosted endpoints ignore it anyway).
+        http_client = httpx.Client(verify=os.environ.get("MAAS_CA_BUNDLE") or False)
     return OpenAI(
         base_url=_base_url(params.embed_invoke_url),
         # The client refuses to start without a key; a keyless endpoint gets a
