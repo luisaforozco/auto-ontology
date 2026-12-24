@@ -20,6 +20,7 @@ Any other URL is treated as a NIM base and gets ``/v1/ranking`` appended.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import httpx
@@ -75,7 +76,15 @@ def _scores(
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    response = httpx.post(url, json=payload, headers=headers, timeout=_TIMEOUT_S)
+    response = httpx.post(
+        url,
+        json=payload,
+        headers=headers,
+        timeout=_TIMEOUT_S,
+        # Same idiom as the MAAS patch in llm_invoke.py: verify against the
+        # internal CA bundle when configured, skip verification otherwise.
+        verify=os.environ.get("MAAS_CA_BUNDLE") or False,
+    )
     response.raise_for_status()
     data = response.json()
 
