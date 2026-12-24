@@ -552,3 +552,22 @@ External materials Auto Ontology interacts with at run time:
 ## Security
 
 Report security vulnerabilities as described in [SECURITY.md](./SECURITY.md).
+
+## cheat-sheet docker commands
+
+```
+# start
+docker compose -p auto-ontology-custom -f docker-compose.yml -f docker-compose-custom.yml up -d
+
+# status
+docker compose -p auto-ontology-custom -f docker-compose.yml -f docker-compose-custom.yml ps
+
+# logs
+docker compose -p auto-ontology-custom -f docker-compose.yml -f docker-compose-custom.yml logs -f
+
+# restart one service
+docker compose -p auto-ontology-custom -f docker-compose.yml -f docker-compose-custom.yml restart postgres
+
+# stop and remove containers (data kept)
+docker compose -p auto-ontology-custom -f docker-compose.yml -f docker-compose-custom.yml down
+```
